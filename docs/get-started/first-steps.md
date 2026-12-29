@@ -14,9 +14,9 @@ djay Pro is DJ software for Mac, Windows, iOS, and Android. Pick your platform b
 
 ## Select your platform
 
-These docs are arranged by platform. Select what platform you're working on. This site will remember your selection.
+These docs are arranged by platform. Select what platform you're working on below, this site will remember your selection.
 
-If you ever need to switch platforms, you can do so in the dropdown at the top of this page.
+If you ever need to switch platforms, you can do so in the dropdown in the top bar of this site.
 
 <PlatformButtons />
 
