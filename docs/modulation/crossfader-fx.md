@@ -9,13 +9,14 @@ tags: [pro, crossfader, transitions, modulation]
 import ProBadge from '@site/src/components/ProBadge';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Admonition from '@theme/Admonition';
+import Link from '@docusaurus/Link';
 
 # Crossfader FX <ProBadge />
 
-Crossfader FX are a set of automated transition effects that are applied as you fade between two tracks, such as a filter, volume curve, or EQ. These effects also include ways of mixing individual parts like vocals or drums using Neural Mix™. You can apply Crossfader FX when you move the crossfader, and when you trigger the fader to move automatically using Auto Fade. These effects add interest and variety to transitions between two tracks, and offer creative possibilities to the crossfade that's core to every DJ set.
+Crossfader FX is a set of automated transition effects that are applied as you fade between two tracks, such as a filter, volume curve, or EQ. These effects also include ways of mixing individual parts like vocals or drums using Neural Mix™. You can apply Crossfader FX when you move the crossfader, and when you trigger the fader to move automatically using Auto Fade. These effects add interest and variety to transitions between two tracks, and offer creative possibilities to the crossfade that's core to every DJ set.
 
 :::note
-Crossfader FX is a real-time tool that offers creative possibilities for crossfading between two tracks. If you’re looking for an explanation of the Crossfader and how it helps you route audio, [find that here](../routing/crossfader.md).
+Crossfader FX is a real-time tool that offers creative possibilities for crossfading between two tracks. If you’re looking for an explanation of the Crossfader and how it helps you route audio, <Link to="/docs/routing/crossfader">find that here</Link>.
 :::
 
 ## Turning Crossfader FX on and off
@@ -23,7 +24,7 @@ Crossfader FX is a real-time tool that offers creative possibilities for crossfa
 You can turn Crossfader FX on and off in two ways:
 
 - **In the Crossfader FX menu.** Click the arrow beside the crossfader to open the menu, and enable/disable Crossfader FX with the toggle.
-- **In Settings.** In **Settings > Mixer**, use the **Enable Crossfader FX** toggle.
+- **In Settings.** In `Settings > Mixer`, use the **Enable Crossfader FX** toggle.
 
 <div style={{display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'center', padding: '14px', margin: '1.25rem 0', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(128, 128, 128, 0.25)', borderRadius: '12px'}}>
   <img src={useBaseUrl('/img/crossfader_menu_01.png')} alt="The Crossfader FX button to the right of the crossfader" style={{flex: '1 1 240px', maxWidth: '48%', maxHeight: '300px', objectFit: 'contain', borderRadius: '8px'}} />
