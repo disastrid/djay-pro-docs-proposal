@@ -68,16 +68,6 @@ const sidebars = {
         'devices/osc',
       ],
     },
-    {
-      type: 'category',
-      label: 'Assessment Notes',
-      items: [
-        'assessment/task-1-rationale',
-        'assessment/task-2-bookmarks-review',
-        'assessment/task-3-magic-cue-points-review',
-        'assessment/task-5-final-questions',
-      ],
-    },
   ],
 };
 
