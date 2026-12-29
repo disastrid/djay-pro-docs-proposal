@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 / 18 djay Crossfader FX &amp; Neural Mix Stem Routing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0D0F12;
+      --bg-surface: #12151A;
+      --bg-well: #161A20;
+      --bg-elevated: #1D222B;
+      --border-hairline: #232730;
+      --border-strong: #373D4A;
+      --ink-primary: #F2F4F8;
+      --ink-secondary: #98A0B0;
+      --ink-muted: #565E6E;
+      --deck-a: #00D2FF;
+      --deck-b: #FF6B35;
+      --inactive-opacity: 0.24;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+
+    .widget-frame {
+      width: 100%;
+      max-width: 1020px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+    }
+
+    .header-copy {
+      flex: 1 1 540px;
+    }
+
+    .module-tag {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .dot-a,
+    .dot-b {
+      width: 7px;
+      height: 7px;
+      display: inline-block;
+    }
+
+    .dot-a { background: var(--deck-a); }
+    .dot-b { background: var(--deck-b); }
+
+    .header-prompt {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .header-prompt strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .transport-cell {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-transport {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 132px;
+      padding: 8px 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-well);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 110ms ease, border-color 110ms ease;
+    }
+
+    .btn-transport:hover {
+      background: var(--bg-elevated);
+      border-color: var(--deck-a);
+    }
+
+    .btn-transport[aria-pressed="true"] {
+      border-color: var(--deck-a);
+      background: rgba(0, 210, 255, 0.12);
+      color: var(--deck-a);
+    }
+
+    .transport-meta {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .fx-matrix-wrap {
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-well);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .fx-accordion {
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .fx-accordion:last-child {
+      border-bottom: none;
+    }
+
+    .fx-accordion-header {
+      appearance: none;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.22);
+      border: none;
+      padding: 9px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      transition: background-color 110ms ease;
+    }
+
+    .fx-accordion-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fx-accordion-header:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .fx-accordion-header.neural {
+      color: var(--deck-a);
+    }
+
+    .fx-accordion-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .fx-chevron {
+      display: inline-block;
+      transition: transform 140ms ease;
+      font-size: 10px;
+    }
+
+    .fx-accordion[data-open="false"] .fx-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .fx-group-grid {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .fx-group-grid.neural-grid {
+      grid-template-columns: repeat(7, 1fr);
+    }
+
+    .fx-accordion[data-open="false"] .fx-group-grid {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .fx-group-grid,
+      .fx-group-grid.neural-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .fx-tab {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 1px solid transparent;
+      padding: 9px 6px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: background-color 110ms ease;
+    }
+
+    .fx-tab:last-child {
+      border-right: none;
+    }
+
+    @media (max-width: 980px) {
+      .fx-tab {
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      .fx-tab:nth-child(4n) {
+        border-right: none;
+      }
+    }
+
+    .fx-tab:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .fx-tab[aria-pressed="true"] {
+      background: var(--bg-elevated);
+      box-shadow: inset 0 2px 0 var(--deck-a);
+    }
+
+    .fx-tab-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .fx-tab[aria-pressed="true"] .fx-tab-title {
+      color: var(--ink-primary);
+    }
+
+    .fx-tab-tag {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .fx-tab[aria-pressed="true"] .fx-tab-tag {
+      color: var(--deck-a);
+    }
+
+    .telemetry-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-cell {
+      padding: 9px 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .telemetry-cell.left {
+      color: var(--deck-a);
+    }
+
+    .telemetry-cell.right {
+      justify-content: flex-end;
+      color: var(--deck-b);
+    }
+
+    .telemetry-cell.center {
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+      padding: 9px 16px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-align: center;
+    }
+
+    .gain-bar-track {
+      width: 64px;
+      height: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gain-bar-fill-a {
+      height: 100%;
+      background: var(--deck-a);
+      width: 50%;
+    }
+
+    .gain-bar-fill-b {
+      height: 100%;
+      background: var(--deck-b);
+      width: 50%;
+    }
+
+    @media (max-width: 720px) {
+      .telemetry-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .telemetry-cell.center {
+        grid-column: 1 / -1;
+        border-left: none;
+        border-right: none;
+        border-top: 1px solid var(--border-hairline);
+      }
+      .gain-bar-track {
+        display: none;
+      }
+    }
+
+    .schematic-stage {
+      width: 100%;
+      padding: 18px 16px 16px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .dj-svg {
+      width: 100%;
+      max-width: 960px;
+      height: auto;
+      display: block;
+      touch-action: pan-y;
+    }
+
+    .inactive-layer {
+      opacity: var(--inactive-opacity);
+      pointer-events: none;
+    }
+
+    .cf-hit-area,
+    .cf-thumb-group {
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .cf-thumb-group:focus-visible .cf-thumb-box {
+      stroke: var(--deck-a);
+      stroke-width: 2.5;
+    }
+
+    .cf-auto-arrow {
+      cursor: pointer;
+    }
+
+    .cf-auto-arrow rect {
+      fill: var(--bg-surface);
+      stroke: var(--border-strong);
+      stroke-width: 1;
+      transition: fill 110ms ease, stroke 110ms ease;
+    }
+
+    .cf-auto-arrow:hover rect {
+      fill: var(--bg-elevated);
+      stroke: var(--ink-primary);
+    }
+
+    .cf-auto-arrow.active-left rect {
+      fill: rgba(0, 210, 255, 0.16);
+      stroke: var(--deck-a);
+    }
+
+    .cf-auto-arrow.active-right rect {
+      fill: rgba(255, 107, 53, 0.16);
+      stroke: var(--deck-b);
+    }
+
+    .cf-under-fader-slot {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .auto-rate-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+    }
+
+    .auto-rate-label {
+      color: var(--ink-muted);
+      background: transparent;
+      border: none;
+      padding: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .auto-rate-segments {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-well);
+      border-radius: 2px;
+    }
+
+    .btn-rate {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-hairline);
+      padding: 3px 7px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .btn-rate:last-child {
+      border-right: none;
+    }
+
+    .btn-rate:hover {
+      background: var(--bg-elevated);
+      color: var(--ink-primary);
+    }
+
+    .btn-rate.active {
+      background: rgba(0, 210, 255, 0.14);
+      color: var(--deck-a);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="widget-frame" aria-label="djay Crossfader FX Interactive Schematic">
+    <section class="telemetry-bar" aria-live="polite">
+      <div class="telemetry-cell left">
+        <span>DECK A VOL:</span>
+        <strong id="topReadoutA">50% / -6.0 dB</strong>
+        <div class="gain-bar-track" aria-hidden="true">
+          <div id="topBarA" class="gain-bar-fill-a" style="width: 50%;"></div>
+        </div>
+      </div>
+      <div class="telemetry-cell center" id="centerTelemetry">
+        POS 0.50 · LINEAR GAIN CROSSFADE
+      </div>
+      <div class="telemetry-cell right">
+        <div class="gain-bar-track" aria-hidden="true">
+          <div id="topBarB" class="gain-bar-fill-b" style="width: 50%;"></div>
+        </div>
+        <span>DECK B VOL:</span>
+        <strong id="topReadoutB">50% / -6.0 dB</strong>
+      </div>
+    </section>
+
+    <section class="schematic-stage">
+      <svg id="djSchematic" class="dj-svg" viewBox="0 64 960 398" role="application" aria-label="2-Deck DJ Schematic with Volume-Proportional Platter Glows and Crossfader FX Graph">
+        <defs>
+          <pattern id="chassisGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#FFFFFF" stroke-width="0.5" stroke-opacity="0.025" />
+          </pattern>
+
+          <filter id="glowDeckA" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur id="blurDeckA" stdDeviation="10" result="coloredBlur" />
+            <feMerge>
+              <feMergeNode in="coloredBlur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glowDeckB" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur id="blurDeckB" stdDeviation="10" result="coloredBlur" />
+            <feMerge>
+              <feMergeNode in="coloredBlur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <radialGradient id="platterGlowGradA" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#00D2FF" stop-opacity="0.45" />
+            <stop offset="58%" stop-color="#004C66" stop-opacity="0.30" />
+            <stop offset="86%" stop-color="#04121A" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#0D0F12" stop-opacity="0.0" />
+          </radialGradient>
+
+          <radialGradient id="platterGlowGradB" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FF6B35" stop-opacity="0.45" />
+            <stop offset="58%" stop-color="#66240D" stop-opacity="0.30" />
+            <stop offset="86%" stop-color="#1A0904" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#0D0F12" stop-opacity="0.0" />
+          </radialGradient>
+        </defs>
+
+        <rect x="1" y="65" width="958" height="396" fill="#12151A" stroke="#232730" stroke-width="1" />
+        <rect x="1" y="65" width="958" height="396" fill="url(#chassisGrid)" />
+
+        <g class="inactive-layer" stroke="#98A0B0" fill="none" stroke-width="1">
+          <rect x="16" y="80" width="292" height="366" />
+          <rect x="276" y="132" width="18" height="156" />
+          <line x1="285" y1="140" x2="285" y2="280" />
+          <rect x="273" y="205" width="24" height="10" fill="#12151A" />
+          <circle cx="48" cy="416" r="15" />
+          <circle cx="88" cy="416" r="15" />
+
+          <rect x="322" y="80" width="316" height="366" />
+
+          <rect x="652" y="80" width="292" height="366" />
+          <rect x="666" y="132" width="18" height="156" />
+          <line x1="675" y1="140" x2="675" y2="280" />
+          <rect x="663" y="205" width="24" height="10" fill="#12151A" />
+          <circle cx="872" cy="416" r="15" />
+          <circle cx="912" cy="416" r="15" />
+        </g>
+
+        <g id="deckAPlatterModule">
+          <text x="28" y="100" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#00D2FF" letter-spacing="0.06em">
+            DECK A // 4-STEM BUS (124 BPM)
+          </text>
+
+          <circle id="platterDarkWellA" cx="150" cy="212" r="108" fill="#04080C" opacity="0.50" />
+          <circle id="platterAmbientA" cx="150" cy="212" r="104" fill="url(#platterGlowGradA)" opacity="0.50" />
+          <circle id="platterGlowRingA" cx="150" cy="212" r="92" fill="none" stroke="#00D2FF" stroke-width="3" stroke-opacity="0.50" filter="url(#glowDeckA)" />
+
+          <circle cx="150" cy="212" r="92" fill="none" stroke="#232730" stroke-width="1" />
+          <circle id="platterGrooveA" cx="150" cy="212" r="76" fill="none" stroke="#00D2FF" stroke-width="1" stroke-opacity="0.22" stroke-dasharray="3 3" />
+          <circle cx="150" cy="212" r="60" fill="none" stroke="#232730" stroke-width="1" />
+
+          <g id="platterSpinnerA" transform="translate(150, 212)">
+            <line id="platterNeedleA" x1="0" y1="-62" x2="0" y2="-88" stroke="#00D2FF" stroke-width="2" stroke-opacity="0.65" />
+          </g>
+
+          <circle id="platterCenterDiscA" cx="150" cy="212" r="44" fill="#12151A" stroke="#00D2FF" stroke-width="1.2" stroke-opacity="0.55" />
+          <text id="platterPctA" x="150" y="209" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#F2F4F8">
+            50%
+          </text>
+          <text id="platterDbA" x="150" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="#00D2FF">
+            -6.0 dB
+          </text>
+
+          <text id="platterDspA" x="150" y="330" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#98A0B0" letter-spacing="0.04em">
+            GAIN: 50% · ALL 4 STEMS ACTIVE
+          </text>
+
+          <g transform="translate(28, 344)">
+            <rect x="0" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="29" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">DRUMS</text>
+            <rect x="6" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarADrums" x="6" y="20" width="23" height="4" fill="#00D2FF" />
+            <text id="stemValADrums" x="29" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#00D2FF">50%</text>
+
+            <rect x="66" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="95" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">BASS</text>
+            <rect x="72" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarABass" x="72" y="20" width="23" height="4" fill="#00D2FF" />
+            <text id="stemValABass" x="95" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#00D2FF">50%</text>
+
+            <rect x="132" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="161" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">HARM</text>
+            <rect x="138" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarAHarm" x="138" y="20" width="23" height="4" fill="#00D2FF" />
+            <text id="stemValAHarm" x="161" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#00D2FF">50%</text>
+
+            <rect x="198" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="227" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">VOCAL</text>
+            <rect x="204" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarAVocal" x="204" y="20" width="23" height="4" fill="#00D2FF" />
+            <text id="stemValAVocal" x="227" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#00D2FF">50%</text>
+          </g>
+        </g>
+
+        <g id="deckBPlatterModule">
+          <text x="664" y="100" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#FF6B35" letter-spacing="0.06em">
+            DECK B // 4-STEM BUS (124 BPM)
+          </text>
+
+          <circle id="platterDarkWellB" cx="810" cy="212" r="108" fill="#0C0604" opacity="0.50" />
+          <circle id="platterAmbientB" cx="810" cy="212" r="104" fill="url(#platterGlowGradB)" opacity="0.50" />
+          <circle id="platterGlowRingB" cx="810" cy="212" r="92" fill="none" stroke="#FF6B35" stroke-width="3" stroke-opacity="0.50" filter="url(#glowDeckB)" />
+
+          <circle cx="810" cy="212" r="92" fill="none" stroke="#232730" stroke-width="1" />
+          <circle id="platterGrooveB" cx="810" cy="212" r="76" fill="none" stroke="#FF6B35" stroke-width="1" stroke-opacity="0.22" stroke-dasharray="3 3" />
+          <circle cx="810" cy="212" r="60" fill="none" stroke="#232730" stroke-width="1" />
+
+          <g id="platterSpinnerB" transform="translate(810, 212)">
+            <line id="platterNeedleB" x1="0" y1="-62" x2="0" y2="-88" stroke="#FF6B35" stroke-width="2" stroke-opacity="0.65" />
+          </g>
+
+          <circle id="platterCenterDiscB" cx="810" cy="212" r="44" fill="#12151A" stroke="#FF6B35" stroke-width="1.2" stroke-opacity="0.55" />
+          <text id="platterPctB" x="810" y="209" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#F2F4F8">
+            50%
+          </text>
+          <text id="platterDbB" x="810" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="#FF6B35">
+            -6.0 dB
+          </text>
+
+          <text id="platterDspB" x="810" y="330" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#98A0B0" letter-spacing="0.04em">
+            GAIN: 50% · ALL 4 STEMS ACTIVE
+          </text>
+
+          <g transform="translate(676, 344)">
+            <rect x="0" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="29" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">DRUMS</text>
+            <rect x="6" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarBDrums" x="6" y="20" width="23" height="4" fill="#FF6B35" />
+            <text id="stemValBDrums" x="29" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#FF6B35">50%</text>
+
+            <rect x="66" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="95" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">BASS</text>
+            <rect x="72" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarBBass" x="72" y="20" width="23" height="4" fill="#FF6B35" />
+            <text id="stemValBBass" x="95" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#FF6B35">50%</text>
+
+            <rect x="132" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="161" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">HARM</text>
+            <rect x="138" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarBHarm" x="138" y="20" width="23" height="4" fill="#FF6B35" />
+            <text id="stemValBHarm" x="161" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#FF6B35">50%</text>
+
+            <rect x="198" y="0" width="58" height="44" fill="#161A20" stroke="#232730" stroke-width="1" />
+            <text x="227" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#98A0B0">VOCAL</text>
+            <rect x="204" y="20" width="46" height="4" fill="#0D0F12" />
+            <rect id="stemBarBVocal" x="204" y="20" width="23" height="4" fill="#FF6B35" />
+            <text id="stemValBVocal" x="227" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#FF6B35">50%</text>
+          </g>
+        </g>
+
+        <g id="signalRoutingLayer">
+          <path id="signalPathA" d="M 242 212 L 304 212 L 304 388 L 362 388" fill="none" stroke="#00D2FF" stroke-width="2.5" stroke-opacity="0.55" />
+          <circle cx="242" cy="212" r="4" fill="#00D2FF" />
+
+          <path id="signalPathB" d="M 718 212 L 656 212 L 656 388 L 598 388" fill="none" stroke="#FF6B35" stroke-width="2.5" stroke-opacity="0.55" />
+          <circle cx="718" cy="212" r="4" fill="#FF6B35" />
+
+          <line x1="480" y1="338" x2="480" y2="306" stroke="#F2F4F8" stroke-width="1.5" stroke-opacity="0.65" />
+          <polygon points="476,310 480,302 484,310" fill="#F2F4F8" fill-opacity="0.85" />
+          <text x="480" y="294" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#98A0B0" letter-spacing="0.06em">
+            SUMMED MASTER BUS
+          </text>
+        </g>
+
+        <g id="curveGraphModule">
+          <rect x="342" y="92" width="276" height="176" fill="#161A20" stroke="#232730" stroke-width="1" />
+          <text x="354" y="108" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#98A0B0" letter-spacing="0.06em">
+            RESPONSE PROFILE
+          </text>
+          <text id="graphCurveTag" x="606" y="108" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#00D2FF">
+            FADE (LINEAR)
+          </text>
+
+          <rect x="364" y="122" width="236" height="124" fill="#0D0F12" stroke="#232730" stroke-width="1" />
+          <line x1="364" y1="184" x2="600" y2="184" stroke="#232730" stroke-width="1" stroke-dasharray="2 2" />
+          <line x1="482" y1="122" x2="482" y2="246" stroke="#232730" stroke-width="1" />
+
+          <text x="359" y="128" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#565E6E">1.0</text>
+          <text x="359" y="187" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#565E6E">0.5</text>
+          <text x="359" y="246" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#565E6E">0.0</text>
+          <text x="364" y="259" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="8" fill="#00D2FF">A (0.0)</text>
+          <text x="482" y="259" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#565E6E">0.5</text>
+          <text x="600" y="259" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#FF6B35">B (1.0)</text>
+
+          <path id="curvePathA" d="" fill="none" stroke="#00D2FF" stroke-width="2" />
+          <path id="curvePathB" d="" fill="none" stroke="#FF6B35" stroke-width="2" />
+
+          <line id="graphPlayhead" x1="482" y1="122" x2="482" y2="246" stroke="#F2F4F8" stroke-width="1" stroke-opacity="0.75" />
+          <circle id="graphDotA" cx="482" cy="184" r="4" fill="#00D2FF" stroke="#0D0F12" stroke-width="1.5" />
+          <circle id="graphDotB" cx="482" cy="184" r="4" fill="#FF6B35" stroke="#0D0F12" stroke-width="1.5" />
+        </g>
+
+        <g id="activeCrossfaderModule">
+          <rect x="342" y="340" width="276" height="104" fill="#161A20" stroke="#373D4A" stroke-width="1.5" />
+
+          <text x="354" y="357" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" letter-spacing="0.06em" fill="#F2F4F8">
+            CROSSFADER // ACTIVE + AUTO (&lt; / &gt;)
+          </text>
+
+          <g id="btnAutoLeft" class="cf-auto-arrow" role="button" tabindex="0" aria-label="Auto-Fade Left to Deck A">
+            <rect x="352" y="374" width="28" height="28" />
+            <polyline points="369,382 362,388 369,394" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="square" />
+          </g>
+
+          <g id="btnAutoRight" class="cf-auto-arrow" role="button" tabindex="0" aria-label="Auto-Fade Right to Deck B">
+            <rect x="580" y="374" width="28" height="28" />
+            <polyline points="591,382 598,388 591,394" fill="none" stroke="#FF6B35" stroke-width="2" stroke-linecap="square" />
+          </g>
+
+          <g stroke="#565E6E" stroke-width="1">
+            <line x1="392" y1="376" x2="392" y2="400" stroke="#00D2FF" />
+            <line x1="436" y1="381" x2="436" y2="395" />
+            <line x1="480" y1="374" x2="480" y2="402" stroke="#F2F4F8" stroke-width="1.5" />
+            <line x1="524" y1="381" x2="524" y2="395" />
+            <line x1="568" y1="376" x2="568" y2="400" stroke="#FF6B35" />
+          </g>
+
+          <rect x="392" y="386" width="176" height="4" fill="#0D0F12" stroke="#232730" stroke-width="0.5" />
+          <rect id="cfHitArea" class="cf-hit-area" x="386" y="366" width="188" height="48" fill="transparent" />
+
+          <g id="cfThumb" class="cf-thumb-group" transform="translate(480, 388)" tabindex="0" role="slider" aria-label="Crossfader Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <rect x="-15" y="-19" width="30" height="38" fill="rgba(242, 244, 248, 0.08)" />
+            <rect class="cf-thumb-box" x="-11" y="-15" width="22" height="30" fill="#F2F4F8" stroke="#0D0F12" stroke-width="1.5" />
+            <line x1="0" y1="-11" x2="0" y2="11" stroke="#0D0F12" stroke-width="2" />
+          </g>
+
+          <foreignObject x="352" y="414" width="256" height="24">
+            <div xmlns="http://www.w3.org/1999/xhtml" class="cf-under-fader-slot">
+              <div class="auto-rate-group" role="group" aria-label="Auto Fade duration">
+                <span class="auto-rate-label" aria-hidden="true">Auto Fade</span>
+                <div class="auto-rate-segments">
+                  <button type="button" class="btn-rate" data-bars="2">2 Bars</button>
+                  <button type="button" class="btn-rate active" data-bars="4">4 Bars</button>
+                  <button type="button" class="btn-rate" data-bars="8">8 Bars</button>
+                </div>
+              </div>
+            </div>
+          </foreignObject>
+        </g>
+      </svg>
+
+      <div class="controls-row">
+        <div class="transport-cell">
+          <button type="button" id="transportBtn" class="btn-transport" aria-pressed="false">
+            <svg id="transportIcon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+              <polygon points="2,1 11,6 2,11" />
+            </svg>
+            <span id="transportLabel">Start Audio</span>
+          </button>
+          <div class="transport-meta" id="transportStatus">124.0 BPM</div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="fx-matrix-wrap" role="group" aria-label="djay 18 Crossfader FX Presets">
+      <div class="fx-accordion" data-open="true" id="accordionDsp">
+        <button type="button" class="fx-accordion-header" aria-expanded="true" aria-controls="gridDsp">
+          <span class="fx-accordion-title">
+            <span class="fx-chevron" aria-hidden="true">▾</span>
+            <span>DSP &amp; Filter</span>
+          </span>
+          <span class="fx-accordion-meta">
+            <span>11 Modes</span>
+          </span>
+        </button>
+        <div class="fx-group-grid" id="gridDsp">
+          <button type="button" class="fx-tab" data-fx="fade" aria-pressed="true">
+            <span class="fx-tab-title">Fade</span>
+            <span class="fx-tab-tag">Linear</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="filter" aria-pressed="false">
+            <span class="fx-tab-title">Filter</span>
+            <span class="fx-tab-tag">LP / HP</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="eq" aria-pressed="false">
+            <span class="fx-tab-title">EQ</span>
+            <span class="fx-tab-tag">Bass Swap</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="echo" aria-pressed="false">
+            <span class="fx-tab-title">Echo</span>
+            <span class="fx-tab-tag">3/16 Dub</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="dissolve" aria-pressed="false">
+            <span class="fx-tab-title">Dissolve</span>
+            <span class="fx-tab-tag">S-Curve</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="tremolo" aria-pressed="false">
+            <span class="fx-tab-title">Tremolo</span>
+            <span class="fx-tab-tag">1/16 Gate</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="lunarEcho" aria-pressed="false">
+            <span class="fx-tab-title">Lunar Echo</span>
+            <span class="fx-tab-tag">HP + Tail</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="riser" aria-pressed="false">
+            <span class="fx-tab-title">Riser</span>
+            <span class="fx-tab-tag">+7st Pitch</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="sweep" aria-pressed="false">
+            <span class="fx-tab-title">Sweep</span>
+            <span class="fx-tab-tag">Res Wash</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="hydrant" aria-pressed="false">
+            <span class="fx-tab-title">Hydrant</span>
+            <span class="fx-tab-tag">Air Spray</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="shuffle" aria-pressed="false">
+            <span class="fx-tab-title">Shuffle</span>
+            <span class="fx-tab-tag">Beat Slice</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="fx-accordion" data-open="true" id="accordionNeural">
+        <button type="button" class="fx-accordion-header neural" aria-expanded="true" aria-controls="gridNeural">
+          <span class="fx-accordion-title">
+            <span class="fx-chevron" aria-hidden="true">▾</span>
+            <span>Neural Mix™</span>
+          </span>
+          <span class="fx-accordion-meta">
+            <span>7 Modes</span>
+          </span>
+        </button>
+        <div class="fx-group-grid neural-grid" id="gridNeural">
+          <button type="button" class="fx-tab" data-fx="nmFade" aria-pressed="false">
+            <span class="fx-tab-title">NM Fade</span>
+            <span class="fx-tab-tag">Stagger Stem</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="nmEcho" aria-pressed="false">
+            <span class="fx-tab-title">NM Echo</span>
+            <span class="fx-tab-tag">Vox/Harm Dub</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="nmVocalSustain" aria-pressed="false">
+            <span class="fx-tab-title">Vocal Sust</span>
+            <span class="fx-tab-tag">Hold Acapella</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="nmHarmonicSustain" aria-pressed="false">
+            <span class="fx-tab-title">Harm Sust</span>
+            <span class="fx-tab-tag">Hold Chords</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="nmDrumSwap" aria-pressed="false">
+            <span class="fx-tab-title">Drum Swap</span>
+            <span class="fx-tab-tag">Beat Swap</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="nmVocalCut" aria-pressed="false">
+            <span class="fx-tab-title">Vocal Cut</span>
+            <span class="fx-tab-tag">Drop Out Vox</span>
+          </button>
+          <button type="button" class="fx-tab" data-fx="nmDrumCut" aria-pressed="false">
+            <span class="fx-tab-title">Drum Cut</span>
+            <span class="fx-tab-tag">Drop Out Beat</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </main>
+
+  <script>
+    (function () {
+      let crossfaderPos = 0.5;
+      let activeFx = 'fade';
+      let isPlaying = false;
+      let isDragging = false;
+      let platterAngleA = 0;
+      let platterAngleB = 0;
+
+      let autoBars = 4;
+      let autoFadeAnim = null;
+
+      let audioCtx = null;
+      let masterGain = null;
+
+      let stemGainADrums = null;
+      let stemGainABass = null;
+      let stemGainAHarm = null;
+      let stemGainAVocal = null;
+      let deckAInput = null;
+      let deckAFilter = null;
+      let deckALowEQ = null;
+      let deckAHighShelf = null;
+      let deckADryGain = null;
+      let deckAEchoSend = null;
+
+      let stemGainBDrums = null;
+      let stemGainBBass = null;
+      let stemGainBHarm = null;
+      let stemGainBVocal = null;
+      let deckBInput = null;
+      let deckBFilter = null;
+      let deckBLowEQ = null;
+      let deckBHighShelf = null;
+      let deckBDryGain = null;
+      let deckBEchoSend = null;
+
+      let hydrantNoiseGain = null;
+      let hydrantNoiseFilter = null;
+
+      let delayNode = null;
+      let delayFeedback = null;
+      let delayFilter = null;
+      let delayReturnGain = null;
+
+      let lfoPhase = 0;
+      let schedulerTimer = null;
+      let currentStep = 0;
+      let nextNoteTime = 0;
+
+      const BPM = 124;
+      const BEAT_SEC = 60.0 / BPM;
+      const DOTTED_EIGHTH_SEC = BEAT_SEC * 0.75;
+      const SIXTEENTH_TIME = BEAT_SEC / 4;
+
+      const FX_META = {
+        fade: { tag: 'FADE (LINEAR)' },
+        filter: { tag: 'FILTER (LP/HP)' },
+        eq: { tag: 'EQ (BASS SWAP)' },
+        echo: { tag: 'ECHO (363ms)' },
+        dissolve: { tag: 'DISSOLVE (S-CURVE)' },
+        tremolo: { tag: 'TREMOLO (1/16)' },
+        lunarEcho: { tag: 'LUNAR ECHO' },
+        riser: { tag: 'RISER (+7st)' },
+        sweep: { tag: 'SWEEP (Q=4.2)' },
+        hydrant: { tag: 'HYDRANT (SPRAY)' },
+        shuffle: { tag: 'SHUFFLE (SLICE)' },
+        nmFade: { tag: 'NM FADE (STEMS)' },
+        nmEcho: { tag: 'NM ECHO (STEMS)' },
+        nmVocalSustain: { tag: 'NM VOCAL SUSTAIN' },
+        nmHarmonicSustain: { tag: 'NM HARMONIC SUST' },
+        nmDrumSwap: { tag: 'NM DRUM SWAP' },
+        nmVocalCut: { tag: 'NM VOCAL CUT' },
+        nmDrumCut: { tag: 'NM DRUM CUT' }
+      };
+
+      const svgEl = document.getElementById('djSchematic');
+      const cfThumb = document.getElementById('cfThumb');
+      const cfHitArea = document.getElementById('cfHitArea');
+      const btnAutoLeft = document.getElementById('btnAutoLeft');
+      const btnAutoRight = document.getElementById('btnAutoRight');
+      const rateButtons = document.querySelectorAll('.btn-rate');
+      const fxTabs = document.querySelectorAll('.fx-tab');
+      const accordionHeaders = document.querySelectorAll('.fx-accordion-header');
+
+      const platterDarkWellA = document.getElementById('platterDarkWellA');
+      const platterAmbientA = document.getElementById('platterAmbientA');
+      const platterGlowRingA = document.getElementById('platterGlowRingA');
+      const blurDeckA = document.getElementById('blurDeckA');
+      const platterGrooveA = document.getElementById('platterGrooveA');
+      const platterNeedleA = document.getElementById('platterNeedleA');
+      const platterCenterDiscA = document.getElementById('platterCenterDiscA');
+      const platterPctA = document.getElementById('platterPctA');
+      const platterDbA = document.getElementById('platterDbA');
+      const platterDspA = document.getElementById('platterDspA');
+      const platterSpinnerA = document.getElementById('platterSpinnerA');
+
+      const platterDarkWellB = document.getElementById('platterDarkWellB');
+      const platterAmbientB = document.getElementById('platterAmbientB');
+      const platterGlowRingB = document.getElementById('platterGlowRingB');
+      const blurDeckB = document.getElementById('blurDeckB');
+      const platterGrooveB = document.getElementById('platterGrooveB');
+      const platterNeedleB = document.getElementById('platterNeedleB');
+      const platterCenterDiscB = document.getElementById('platterCenterDiscB');
+      const platterPctB = document.getElementById('platterPctB');
+      const platterDbB = document.getElementById('platterDbB');
+      const platterDspB = document.getElementById('platterDspB');
+      const platterSpinnerB = document.getElementById('platterSpinnerB');
+
+      const stemBarsA = {
+        drums: document.getElementById('stemBarADrums'),
+        bass: document.getElementById('stemBarABass'),
+        harm: document.getElementById('stemBarAHarm'),
+        vocal: document.getElementById('stemBarAVocal')
+      };
+      const stemValsA = {
+        drums: document.getElementById('stemValADrums'),
+        bass: document.getElementById('stemValABass'),
+        harm: document.getElementById('stemValAHarm'),
+        vocal: document.getElementById('stemValAVocal')
+      };
+      const stemBarsB = {
+        drums: document.getElementById('stemBarBDrums'),
+        bass: document.getElementById('stemBarBBass'),
+        harm: document.getElementById('stemBarBHarm'),
+        vocal: document.getElementById('stemBarBVocal')
+      };
+      const stemValsB = {
+        drums: document.getElementById('stemValBDrums'),
+        bass: document.getElementById('stemValBBass'),
+        harm: document.getElementById('stemValBHarm'),
+        vocal: document.getElementById('stemValBVocal')
+      };
+
+      const signalPathA = document.getElementById('signalPathA');
+      const signalPathB = document.getElementById('signalPathB');
+      const curvePathA = document.getElementById('curvePathA');
+      const curvePathB = document.getElementById('curvePathB');
+      const graphPlayhead = document.getElementById('graphPlayhead');
+      const graphDotA = document.getElementById('graphDotA');
+      const graphDotB = document.getElementById('graphDotB');
+      const graphCurveTag = document.getElementById('graphCurveTag');
+
+      const topReadoutA = document.getElementById('topReadoutA');
+      const topReadoutB = document.getElementById('topReadoutB');
+      const topBarA = document.getElementById('topBarA');
+      const topBarB = document.getElementById('topBarB');
+      const centerTelemetry = document.getElementById('centerTelemetry');
+
+      const transportBtn = document.getElementById('transportBtn');
+      const transportIcon = document.getElementById('transportIcon');
+      const transportLabel = document.getElementById('transportLabel');
+      const transportStatus = document.getElementById('transportStatus');
+
+      const TRACK_MIN_X = 392;
+      const TRACK_MAX_X = 568;
+      const TRACK_WIDTH = TRACK_MAX_X - TRACK_MIN_X;
+      const GRAPH_TOP_Y = 122;
+      const GRAPH_BOTTOM_Y = 246;
+      const GRAPH_HEIGHT = GRAPH_BOTTOM_Y - GRAPH_TOP_Y;
+      const GRAPH_MIN_X = 364;
+      const GRAPH_WIDTH = 236;
+
+      let riserPitchMultA = 1.0;
+      let riserPitchMultB = 1.0;
+
+      function rampDown(x, start, end) {
+        if (x <= start) return 1;
+        if (x >= end) return 0;
+        return 1 - (x - start) / (end - start);
+      }
+
+      function rampUp(x, start, end) {
+        if (x <= start) return 0;
+        if (x >= end) return 1;
+        return (x - start) / (end - start);
+      }
+
+      function evaluateCrossfaderFX(pos, fx) {
+        const x = Math.max(0, Math.min(1, pos));
+        const eqPowerA = Math.cos(x * 0.5 * Math.PI);
+        const eqPowerB = Math.sin(x * 0.5 * Math.PI);
+        const centerBell = Math.sin(x * Math.PI);
+
+        const state = {
+          gainA: 1 - x,
+          gainB: x,
+          stemsA: { drums: 1, bass: 1, harm: 1, vocal: 1 },
+          stemsB: { drums: 1, bass: 1, harm: 1, vocal: 1 },
+          fxIntensity: 0,
+          filterTypeA: 'lowpass',
+          filterFreqA: 20000,
+          filterQA: 0.7,
+          filterTypeB: 'highpass',
+          filterFreqB: 20,
+          filterQB: 0.7,
+          lowGainDbA: 0,
+          lowGainDbB: 0,
+          highShelfDbA: 0,
+          highShelfDbB: 0,
+          echoSendA: 0,
+          echoSendB: 0,
+          delayTime: DOTTED_EIGHTH_SEC,
+          delayFeedback: 0.42,
+          hydrantNoiseLevel: 0,
+          hydrantFreq: 1800,
+          tremoloDepth: 0,
+          shuffleDepth: 0,
+          pitchSemisA: 0,
+          pitchSemisB: 0,
+          statusText: '',
+          dspLabelA: 'FULL 4-STEM MIX',
+          dspLabelB: 'FULL 4-STEM MIX'
+        };
+
+        switch (fx) {
+          case 'fade': {
+            state.gainA = 1 - x;
+            state.gainB = x;
+            state.statusText = `POS ${x.toFixed(2)} · LINEAR AMPLITUDE FADE`;
+            state.dspLabelA = `LINEAR GAIN ${Math.round(state.gainA * 100)}%`;
+            state.dspLabelB = `LINEAR GAIN ${Math.round(state.gainB * 100)}%`;
+            break;
+          }
+          case 'filter': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.fxIntensity = centerBell;
+            const lpFreq = 20000 * Math.pow(180 / 20000, Math.pow(x, 0.85));
+            const hpFreq = 20 * Math.pow(3500 / 20, Math.pow(1 - x, 0.85));
+            state.filterTypeA = 'lowpass';
+            state.filterFreqA = lpFreq;
+            state.filterQA = 0.7 + centerBell * 2.1;
+            state.filterTypeB = 'highpass';
+            state.filterFreqB = hpFreq;
+            state.filterQB = 0.7 + centerBell * 2.1;
+            const lpStr = lpFreq >= 1000 ? `${(lpFreq / 1000).toFixed(1)}kHz` : `${Math.round(lpFreq)}Hz`;
+            const hpStr = hpFreq >= 1000 ? `${(hpFreq / 1000).toFixed(1)}kHz` : `${Math.round(hpFreq)}Hz`;
+            state.statusText = `POS ${x.toFixed(2)} · LP ${lpStr} / HP ${hpStr}`;
+            state.dspLabelA = `LPF: ${lpStr} (Q=2.8)`;
+            state.dspLabelB = `HPF: ${hpStr} (Q=2.8)`;
+            break;
+          }
+          case 'eq': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.fxIntensity = centerBell;
+            const bassCutA = x < 0.42 ? 0 : Math.min(1, (x - 0.42) / 0.14);
+            const bassCutB = x > 0.58 ? 0 : Math.min(1, (0.58 - x) / 0.14);
+            state.lowGainDbA = -24 * bassCutA;
+            state.lowGainDbB = -24 * bassCutB;
+            const bassStatus = x < 0.46 ? 'DECK A BASS ACTIVE' : (x > 0.54 ? 'DECK B BASS ACTIVE' : 'BASS CROSSOVER');
+            state.statusText = `POS ${x.toFixed(2)} · ${bassStatus}`;
+            state.dspLabelA = `LOW (<220Hz): ${state.lowGainDbA.toFixed(0)} dB`;
+            state.dspLabelB = `LOW (<220Hz): ${state.lowGainDbB.toFixed(0)} dB`;
+            break;
+          }
+          case 'echo': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.echoSendA = x > 0.05 && x < 0.95 ? Math.sin(x * Math.PI) * 0.75 : 0;
+            state.echoSendB = x > 0.05 && x < 0.95 ? Math.sin((1 - x) * Math.PI) * 0.75 : 0;
+            state.fxIntensity = Math.max(state.echoSendA, state.echoSendB);
+            state.delayTime = DOTTED_EIGHTH_SEC;
+            state.delayFeedback = 0.46;
+            state.statusText = `POS ${x.toFixed(2)} · 3/16 ECHO SEND ${Math.round(state.fxIntensity * 100)}%`;
+            state.dspLabelA = `ECHO SEND: ${Math.round(state.echoSendA * 100)}% (363ms)`;
+            state.dspLabelB = `ECHO SEND: ${Math.round(state.echoSendB * 100)}% (363ms)`;
+            break;
+          }
+          case 'dissolve': {
+            state.gainA = 0.5 * (1 + Math.cos(Math.PI * x));
+            state.gainB = 0.5 * (1 - Math.cos(Math.PI * x));
+            state.fxIntensity = centerBell;
+            state.highShelfDbA = -9 * x;
+            state.highShelfDbB = -9 * (1 - x);
+            state.statusText = `POS ${x.toFixed(2)} · S-CURVE DISSOLVE`;
+            state.dspLabelA = `AIR SHELF: ${state.highShelfDbA.toFixed(1)} dB`;
+            state.dspLabelB = `AIR SHELF: ${state.highShelfDbB.toFixed(1)} dB`;
+            break;
+          }
+          case 'tremolo': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.tremoloDepth = Math.pow(centerBell, 1.2) * 0.85;
+            state.fxIntensity = state.tremoloDepth;
+            state.statusText = `POS ${x.toFixed(2)} · 1/16 TREMOLO DEPTH ${Math.round(state.tremoloDepth * 100)}%`;
+            state.dspLabelA = `LFO GATE: ${Math.round(state.tremoloDepth * 100)}% (1/16)`;
+            state.dspLabelB = `LFO GATE: ${Math.round(state.tremoloDepth * 100)}% (1/16)`;
+            break;
+          }
+          case 'lunarEcho': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.fxIntensity = centerBell;
+            state.filterTypeA = 'highpass';
+            state.filterFreqA = 20 + Math.pow(x, 1.4) * 1180;
+            state.filterQA = 1.9;
+            state.filterTypeB = 'highpass';
+            state.filterFreqB = 20 + Math.pow(1 - x, 1.4) * 1180;
+            state.filterQB = 1.9;
+            state.echoSendA = centerBell * 0.88;
+            state.echoSendB = centerBell * 0.88;
+            state.delayTime = BEAT_SEC;
+            state.delayFeedback = 0.62;
+            state.statusText = `POS ${x.toFixed(2)} · LUNAR DUB TAIL 484ms`;
+            state.dspLabelA = `HP ${Math.round(state.filterFreqA)}Hz + DUB`;
+            state.dspLabelB = `HP ${Math.round(state.filterFreqB)}Hz + DUB`;
+            break;
+          }
+          case 'riser': {
+            const tensionA = x <= 0.52 ? (x / 0.52) : 0;
+            const tensionB = x >= 0.48 ? ((1 - x) / 0.52) : 0;
+            state.gainA = x < 0.50 ? 1.0 : Math.max(0, 1 - (x - 0.50) * 8);
+            state.gainB = x > 0.50 ? 1.0 : Math.max(0, 1 - (0.50 - x) * 8);
+            state.fxIntensity = Math.max(tensionA, tensionB);
+            state.pitchSemisA = tensionA * 7;
+            state.pitchSemisB = tensionB * 7;
+            state.filterTypeA = 'highpass';
+            state.filterFreqA = 20 + Math.pow(tensionA, 1.6) * 950;
+            state.filterQA = 2.4;
+            state.filterTypeB = 'highpass';
+            state.filterFreqB = 20 + Math.pow(tensionB, 1.6) * 950;
+            state.filterQB = 2.4;
+            const activeSemis = Math.max(state.pitchSemisA, state.pitchSemisB);
+            state.statusText = `POS ${x.toFixed(2)} · RISER +${activeSemis.toFixed(1)} ST`;
+            state.dspLabelA = `PITCH: +${state.pitchSemisA.toFixed(1)} st · HPF`;
+            state.dspLabelB = `PITCH: +${state.pitchSemisB.toFixed(1)} st · HPF`;
+            break;
+          }
+          case 'sweep': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.fxIntensity = centerBell;
+            const sweepFreqA = 16000 * Math.pow(260 / 16000, x);
+            state.filterTypeA = 'lowpass';
+            state.filterFreqA = sweepFreqA;
+            state.filterQA = 0.8 + centerBell * 3.4;
+            state.filterTypeB = 'highpass';
+            state.filterFreqB = 20 + Math.pow(1 - x, 1.3) * 2400;
+            state.filterQB = 0.8 + centerBell * 3.4;
+            state.statusText = `POS ${x.toFixed(2)} · RESONANT SWEEP Q=${state.filterQA.toFixed(1)}`;
+            state.dspLabelA = `SWEEP LPF: ${Math.round(sweepFreqA)}Hz`;
+            state.dspLabelB = `SWEEP HPF: ${Math.round(state.filterFreqB)}Hz`;
+            break;
+          }
+          case 'hydrant': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.hydrantNoiseLevel = Math.pow(centerBell, 1.15);
+            state.hydrantFreq = 750 + centerBell * 3600;
+            state.fxIntensity = state.hydrantNoiseLevel;
+            state.filterTypeA = 'highpass';
+            state.filterFreqA = 20 + Math.pow(x, 1.4) * 850;
+            state.filterQA = 1.8;
+            state.filterTypeB = 'highpass';
+            state.filterFreqB = 20 + Math.pow(1 - x, 1.4) * 850;
+            state.filterQB = 1.8;
+            state.statusText = `POS ${x.toFixed(2)} · HYDRANT AIR SPRAY ${Math.round(state.hydrantNoiseLevel * 100)}%`;
+            state.dspLabelA = `HPF + SPRAY ${Math.round(state.hydrantFreq)}Hz`;
+            state.dspLabelB = `HPF + SPRAY ${Math.round(state.hydrantFreq)}Hz`;
+            break;
+          }
+          case 'shuffle': {
+            state.gainA = eqPowerA;
+            state.gainB = eqPowerB;
+            state.shuffleDepth = Math.pow(centerBell, 0.9);
+            state.fxIntensity = state.shuffleDepth;
+            state.statusText = `POS ${x.toFixed(2)} · 1/16 BEAT SHUFFLE ${Math.round(state.shuffleDepth * 100)}%`;
+            state.dspLabelA = `SLICE CHOP: ${Math.round(state.shuffleDepth * 100)}%`;
+            state.dspLabelB = `SLICE CHOP: ${Math.round(state.shuffleDepth * 100)}%`;
+            break;
+          }
+          case 'nmFade': {
+            state.gainA = 1.0;
+            state.gainB = 1.0;
+            state.stemsA = {
+              drums: rampDown(x, 0.0, 0.52),
+              bass: rampDown(x, 0.05, 0.55),
+              harm: rampDown(x, 0.25, 0.92),
+              vocal: rampDown(x, 0.35, 1.0)
+            };
+            state.stemsB = {
+              drums: rampUp(x, 0.48, 1.0),
+              bass: rampUp(x, 0.45, 0.95),
+              harm: rampUp(x, 0.08, 0.75),
+              vocal: rampUp(x, 0.0, 0.65)
+            };
+            state.fxIntensity = centerBell;
+            state.statusText = `POS ${x.toFixed(2)} · NEURAL MIX STAGGERED STEM FADE`;
+            state.dspLabelA = `STEMS: VOX/HARM EXTENDED`;
+            state.dspLabelB = `STEMS: RHYTHM DELAYED`;
+            break;
+          }
+          case 'nmEcho': {
+            state.gainA = 1.0;
+            state.gainB = 1.0;
+            state.stemsA = {
+              drums: rampDown(x, 0.0, 0.42),
+              bass: rampDown(x, 0.0, 0.45),
+              harm: rampDown(x, 0.20, 0.85),
+              vocal: rampDown(x, 0.30, 0.95)
+            };
+            state.stemsB = {
+              drums: rampUp(x, 0.45, 0.95),
+              bass: rampUp(x, 0.45, 0.95),
+              harm: rampUp(x, 0.15, 0.80),
+              vocal: rampUp(x, 0.10, 0.75)
+            };
+            state.echoSendA = centerBell * 0.85;
+            state.echoSendB = centerBell * 0.85;
+            state.fxIntensity = centerBell;
+            state.statusText = `POS ${x.toFixed(2)} · NM VOCAL/HARM ECHO THROW`;
+            state.dspLabelA = `VOX/HARM -> 363ms DUB`;
+            state.dspLabelB = `VOX/HARM -> 363ms DUB`;
+            break;
+          }
+          case 'nmVocalSustain': {
+            state.gainA = 1.0;
+            state.gainB = 1.0;
+            state.stemsA = {
+              drums: rampDown(x, 0.0, 0.35),
+              bass: rampDown(x, 0.0, 0.35),
+              harm: rampDown(x, 0.05, 0.45),
+              vocal: rampDown(x, 0.72, 1.0)
+            };
+            state.stemsB = {
+              drums: rampUp(x, 0.30, 0.75),
+              bass: rampUp(x, 0.30, 0.75),
+              harm: rampUp(x, 0.25, 0.70),
+              vocal: rampUp(x, 0.65, 1.0)
+            };
+            state.fxIntensity = Math.max(0, state.stemsA.vocal - state.stemsA.drums);
+            state.statusText = `POS ${x.toFixed(2)} · NM VOCAL SUSTAIN (ACAPELLA)`;
+            state.dspLabelA = `VOCAL HELD: ${Math.round(state.stemsA.vocal * 100)}%`;
+            state.dspLabelB = `INST BED: ${Math.round(state.stemsB.drums * 100)}%`;
+            break;
+          }
+          case 'nmHarmonicSustain': {
+            state.gainA = 1.0;
+            state.gainB = 1.0;
+            state.stemsA = {
+              drums: rampDown(x, 0.0, 0.35),
+              bass: rampDown(x, 0.0, 0.35),
+              harm: rampDown(x, 0.70, 1.0),
+              vocal: rampDown(x, 0.0, 0.40)
+            };
+            state.stemsB = {
+              drums: rampUp(x, 0.30, 0.75),
+              bass: rampUp(x, 0.30, 0.75),
+              harm: rampUp(x, 0.60, 1.0),
+              vocal: rampUp(x, 0.35, 0.80)
+            };
+            state.fxIntensity = Math.max(0, state.stemsA.harm - state.stemsA.drums);
+            state.statusText = `POS ${x.toFixed(2)} · NM HARMONIC SUSTAIN (CHORDS)`;
+            state.dspLabelA = `HARM HELD: ${Math.round(state.stemsA.harm * 100)}%`;
+            state.dspLabelB = `HARM BED: ${Math.round(state.stemsB.harm * 100)}%`;
+            break;
+          }
+          case 'nmDrumSwap': {
+            state.gainA = 1.0;
+            state.gainB = 1.0;
+            state.stemsA = {
+              drums: rampDown(x, 0.36, 0.54),
+              bass: rampDown(x, 0.38, 0.56),
+              harm: rampDown(x, 0.15, 0.90),
+              vocal: rampDown(x, 0.20, 0.95)
+            };
+            state.stemsB = {
+              drums: rampUp(x, 0.46, 0.64),
+              bass: rampUp(x, 0.44, 0.62),
+              harm: rampUp(x, 0.10, 0.85),
+              vocal: rampUp(x, 0.05, 0.80)
+            };
+            state.fxIntensity = centerBell;
+            state.statusText = `POS ${x.toFixed(2)} · NM DRUM SWAP (GROOVE SWAP)`;
+            state.dspLabelA = `DRUMS: ${Math.round(state.stemsA.drums * 100)}% · MELODY RIDE`;
+            state.dspLabelB = `DRUMS: ${Math.round(state.stemsB.drums * 100)}% · GROOVE IN`;
+            break;
+          }
+          case 'nmVocalCut': {
+            state.gainA = 1.0;
+            state.gainB = 1.0;
+            state.stemsA = {
+              drums: eqPowerA,
+              bass: eqPowerA,
+              harm: eqPowerA,
+              vocal: x <= 0.04 ? 1.0 : 0.0
+            };
+            state.stemsB = {
+              drums: eqPowerB,
+              bass: eqPowerB,
+              harm: eqPowerB,
+              vocal: x >= 0.96 ? 1.0 : (x > 0.5 ? eqPowerB : 0.0)
+            };
+            state.fxIntensity = x > 0.04 && x < 0.96 ? 0.85 : 0;
+            state.statusText = `POS ${x.toFixed(2)} · NM VOCAL CUT (ANTI-CLASH)`;
+            state.dspLabelA = state.stemsA.vocal === 0 ? 'VOCAL STEM: MUTED' : 'VOCAL STEM: OPEN';
+            state.dspLabelB = state.stemsB.vocal === 0 ? 'VOCAL STEM: MUTED' : 'VOCAL STEM: OPEN';
+            break;
+          }
+          case 'nmDrumCut': {
+            state.gainA = 1.0;
+            state.gainB = 1.0;
+            state.stemsA = {
+              drums: x <= 0.04 ? 1.0 : 0.0,
+              bass: eqPowerA,
+              harm: eqPowerA,
+              vocal: eqPowerA
+            };
+            state.stemsB = {
+              drums: x >= 0.96 ? 1.0 : (x > 0.5 ? eqPowerB : 0.0),
+              bass: eqPowerB,
+              harm: eqPowerB,
+              vocal: eqPowerB
+            };
+            state.fxIntensity = x > 0.04 && x < 0.96 ? 0.85 : 0;
+            state.statusText = `POS ${x.toFixed(2)} · NM DRUM CUT (BEAT DROP)`;
+            state.dspLabelA = state.stemsA.drums === 0 ? 'DRUM STEM: MUTED' : 'DRUM STEM: OPEN';
+            state.dspLabelB = state.stemsB.drums === 0 ? 'DRUM STEM: MUTED' : 'DRUM STEM: OPEN';
+            break;
+          }
+        }
+
+        return state;
+      }
+
+      function computeDeckEffectiveVolume(masterDeckGain, stems, lfoMod) {
+        const avgStem = (stems.drums + stems.bass + stems.harm + stems.vocal) * 0.25;
+        return Math.max(0, Math.min(1, masterDeckGain * avgStem * lfoMod));
+      }
+
+      function formatDb(gain) {
+        if (gain <= 0.002) return '-∞ dB';
+        const db = 20 * Math.log10(gain);
+        if (Math.abs(db) < 0.05) return '0.0 dB';
+        return `${db.toFixed(1)} dB`;
+      }
+
+      function renderCurvePolylines() {
+        const steps = 88;
+        let dA = '';
+        let dB = '';
+
+        for (let i = 0; i <= steps; i++) {
+          const normX = i / steps;
+          const st = evaluateCrossfaderFX(normX, activeFx);
+          const volA = computeDeckEffectiveVolume(st.gainA, st.stemsA, 1);
+          const volB = computeDeckEffectiveVolume(st.gainB, st.stemsB, 1);
+
+          const px = (GRAPH_MIN_X + normX * GRAPH_WIDTH).toFixed(1);
+          const pyA = (GRAPH_BOTTOM_Y - volA * GRAPH_HEIGHT).toFixed(1);
+          const pyB = (GRAPH_BOTTOM_Y - volB * GRAPH_HEIGHT).toFixed(1);
+
+          dA += (i === 0 ? `M ${px} ${pyA}` : ` L ${px} ${pyA}`);
+          dB += (i === 0 ? `M ${px} ${pyB}` : ` L ${px} ${pyB}`);
+        }
+
+        curvePathA.setAttribute('d', dA);
+        curvePathB.setAttribute('d', dB);
+        graphCurveTag.textContent = FX_META[activeFx].tag;
+      }
+
+      function updateAllVisualsAndAudio(pos, lfoModA = 1, lfoModB = 1) {
+        crossfaderPos = Math.max(0, Math.min(1, pos));
+        const st = evaluateCrossfaderFX(crossfaderPos, activeFx);
+
+        const netStemA = {
+          drums: Math.max(0, Math.min(1, st.gainA * st.stemsA.drums * lfoModA)),
+          bass: Math.max(0, Math.min(1, st.gainA * st.stemsA.bass * lfoModA)),
+          harm: Math.max(0, Math.min(1, st.gainA * st.stemsA.harm * lfoModA)),
+          vocal: Math.max(0, Math.min(1, st.gainA * st.stemsA.vocal * lfoModA))
+        };
+        const netStemB = {
+          drums: Math.max(0, Math.min(1, st.gainB * st.stemsB.drums * lfoModB)),
+          bass: Math.max(0, Math.min(1, st.gainB * st.stemsB.bass * lfoModB)),
+          harm: Math.max(0, Math.min(1, st.gainB * st.stemsB.harm * lfoModB)),
+          vocal: Math.max(0, Math.min(1, st.gainB * st.stemsB.vocal * lfoModB))
+        };
+
+        const effVolA = computeDeckEffectiveVolume(st.gainA, st.stemsA, lfoModA);
+        const effVolB = computeDeckEffectiveVolume(st.gainB, st.stemsB, lfoModB);
+
+        if (audioCtx && deckADryGain && deckBDryGain) {
+          const now = audioCtx.currentTime;
+          stemGainADrums.gain.setTargetAtTime(st.stemsA.drums, now, 0.008);
+          stemGainABass.gain.setTargetAtTime(st.stemsA.bass, now, 0.008);
+          stemGainAHarm.gain.setTargetAtTime(st.stemsA.harm, now, 0.008);
+          stemGainAVocal.gain.setTargetAtTime(st.stemsA.vocal, now, 0.008);
+
+          stemGainBDrums.gain.setTargetAtTime(st.stemsB.drums, now, 0.008);
+          stemGainBBass.gain.setTargetAtTime(st.stemsB.bass, now, 0.008);
+          stemGainBHarm.gain.setTargetAtTime(st.stemsB.harm, now, 0.008);
+          stemGainBVocal.gain.setTargetAtTime(st.stemsB.vocal, now, 0.008);
+
+          deckADryGain.gain.setTargetAtTime(st.gainA * lfoModA, now, 0.008);
+          deckBDryGain.gain.setTargetAtTime(st.gainB * lfoModB, now, 0.008);
+
+          deckAFilter.type = st.filterTypeA;
+          deckAFilter.frequency.setTargetAtTime(st.filterFreqA, now, 0.015);
+          deckAFilter.Q.setTargetAtTime(st.filterQA, now, 0.015);
+
+          deckBFilter.type = st.filterTypeB;
+          deckBFilter.frequency.setTargetAtTime(st.filterFreqB, now, 0.015);
+          deckBFilter.Q.setTargetAtTime(st.filterQB, now, 0.015);
+
+          deckALowEQ.gain.setTargetAtTime(st.lowGainDbA, now, 0.012);
+          deckBLowEQ.gain.setTargetAtTime(st.lowGainDbB, now, 0.012);
+
+          deckAHighShelf.gain.setTargetAtTime(st.highShelfDbA, now, 0.015);
+          deckBHighShelf.gain.setTargetAtTime(st.highShelfDbB, now, 0.015);
+
+          deckAEchoSend.gain.setTargetAtTime(st.echoSendA, now, 0.015);
+          deckBEchoSend.gain.setTargetAtTime(st.echoSendB, now, 0.015);
+          delayNode.delayTime.setTargetAtTime(st.delayTime, now, 0.02);
+          delayFeedback.gain.setTargetAtTime(st.delayFeedback, now, 0.02);
+
+          if (hydrantNoiseGain && hydrantNoiseFilter) {
+            hydrantNoiseGain.gain.setTargetAtTime(isPlaying ? st.hydrantNoiseLevel * 0.24 : 0, now, 0.015);
+            hydrantNoiseFilter.frequency.setTargetAtTime(st.hydrantFreq, now, 0.015);
+          }
+        }
+
+        riserPitchMultA = Math.pow(2, st.pitchSemisA / 12);
+        riserPitchMultB = Math.pow(2, st.pitchSemisB / 12);
+
+        const currentX = TRACK_MIN_X + crossfaderPos * TRACK_WIDTH;
+        const graphX = GRAPH_MIN_X + crossfaderPos * GRAPH_WIDTH;
+        cfThumb.setAttribute('transform', `translate(${currentX.toFixed(1)}, 388)`);
+        cfThumb.setAttribute('aria-valuenow', Math.round(crossfaderPos * 100));
+
+        graphPlayhead.setAttribute('x1', graphX.toFixed(1));
+        graphPlayhead.setAttribute('x2', graphX.toFixed(1));
+
+        const baseCurveVolA = computeDeckEffectiveVolume(st.gainA, st.stemsA, 1);
+        const baseCurveVolB = computeDeckEffectiveVolume(st.gainB, st.stemsB, 1);
+        const dotAY = GRAPH_BOTTOM_Y - baseCurveVolA * GRAPH_HEIGHT;
+        const dotBY = GRAPH_BOTTOM_Y - baseCurveVolB * GRAPH_HEIGHT;
+        graphDotA.setAttribute('cx', graphX.toFixed(1));
+        graphDotA.setAttribute('cy', dotAY.toFixed(1));
+        graphDotB.setAttribute('cx', graphX.toFixed(1));
+        graphDotB.setAttribute('cy', dotBY.toFixed(1));
+
+        platterDarkWellA.setAttribute('opacity', effVolA.toFixed(3));
+        platterAmbientA.setAttribute('opacity', effVolA.toFixed(3));
+        platterGlowRingA.setAttribute('stroke-opacity', effVolA.toFixed(3));
+        platterGlowRingA.setAttribute('stroke-width', (effVolA * 4.5).toFixed(2));
+        blurDeckA.setAttribute('stdDeviation', (effVolA * 14).toFixed(1));
+        platterGrooveA.setAttribute('stroke-opacity', (0.08 + effVolA * 0.32).toFixed(2));
+        platterNeedleA.setAttribute('stroke-opacity', (0.18 + effVolA * 0.82).toFixed(2));
+        platterCenterDiscA.setAttribute('stroke-opacity', (0.2 + effVolA * 0.8).toFixed(2));
+
+        platterDarkWellB.setAttribute('opacity', effVolB.toFixed(3));
+        platterAmbientB.setAttribute('opacity', effVolB.toFixed(3));
+        platterGlowRingB.setAttribute('stroke-opacity', effVolB.toFixed(3));
+        platterGlowRingB.setAttribute('stroke-width', (effVolB * 4.5).toFixed(2));
+        blurDeckB.setAttribute('stdDeviation', (effVolB * 14).toFixed(1));
+        platterGrooveB.setAttribute('stroke-opacity', (0.08 + effVolB * 0.32).toFixed(2));
+        platterNeedleB.setAttribute('stroke-opacity', (0.18 + effVolB * 0.82).toFixed(2));
+        platterCenterDiscB.setAttribute('stroke-opacity', (0.2 + effVolB * 0.8).toFixed(2));
+
+        ['drums', 'bass', 'harm', 'vocal'].forEach((stemKey) => {
+          const valA = netStemA[stemKey];
+          const valB = netStemB[stemKey];
+          stemBarsA[stemKey].setAttribute('width', (valA * 46).toFixed(1));
+          stemValsA[stemKey].textContent = `${Math.round(valA * 100)}%`;
+          stemBarsB[stemKey].setAttribute('width', (valB * 46).toFixed(1));
+          stemValsB[stemKey].textContent = `${Math.round(valB * 100)}%`;
+        });
+
+        signalPathA.setAttribute('stroke-opacity', (0.14 + effVolA * 0.86).toFixed(2));
+        signalPathA.setAttribute('stroke-width', (1 + effVolA * 3).toFixed(2));
+
+        signalPathB.setAttribute('stroke-opacity', (0.14 + effVolB * 0.86).toFixed(2));
+        signalPathB.setAttribute('stroke-width', (1 + effVolB * 3).toFixed(2));
+
+        const pctA = Math.round(effVolA * 100);
+        const pctB = Math.round(effVolB * 100);
+        const dbAStr = formatDb(effVolA);
+        const dbBStr = formatDb(effVolB);
+
+        platterPctA.textContent = `${pctA}%`;
+        platterDbA.textContent = dbAStr;
+        platterDspA.textContent = st.dspLabelA;
+
+        platterPctB.textContent = `${pctB}%`;
+        platterDbB.textContent = dbBStr;
+        platterDspB.textContent = st.dspLabelB;
+
+        topReadoutA.textContent = `${pctA}% / ${dbAStr}`;
+        topReadoutB.textContent = `${pctB}% / ${dbBStr}`;
+        topBarA.style.width = `${pctA}%`;
+        topBarB.style.width = `${pctB}%`;
+        centerTelemetry.textContent = st.statusText;
+      }
+
+      function cancelAutoFade() {
+        autoFadeAnim = null;
+        btnAutoLeft.classList.remove('active-left');
+        btnAutoRight.classList.remove('active-right');
+      }
+
+      function triggerAutoFade(targetPos) {
+        const fullSpanDurationMs = autoBars * 4 * BEAT_SEC * 1000;
+        const distance = Math.abs(targetPos - crossfaderPos);
+        const startPos = distance < 0.01 ? (targetPos === 0 ? 1 : 0) : crossfaderPos;
+        const effectiveDurationMs = Math.max(250, fullSpanDurationMs * Math.abs(targetPos - startPos));
+
+        autoFadeAnim = {
+          startPos,
+          targetPos,
+          startTime: performance.now(),
+          durationMs: effectiveDurationMs
+        };
+
+        btnAutoLeft.classList.toggle('active-left', targetPos === 0);
+        btnAutoRight.classList.toggle('active-right', targetPos === 1);
+      }
+
+      let lastFrameTime = null;
+      function animationLoop(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const dt = (timestamp - lastFrameTime) / 1000;
+        lastFrameTime = timestamp;
+
+        if (autoFadeAnim) {
+          const elapsed = timestamp - autoFadeAnim.startTime;
+          const t = Math.min(1, elapsed / autoFadeAnim.durationMs);
+          const nextPos = autoFadeAnim.startPos + (autoFadeAnim.targetPos - autoFadeAnim.startPos) * t;
+          updateAllVisualsAndAudio(nextPos);
+          if (t >= 1) {
+            cancelAutoFade();
+          }
+        }
+
+        if (isPlaying) {
+          platterAngleA = (platterAngleA + 200 * riserPitchMultA * dt) % 360;
+          platterAngleB = (platterAngleB + 200 * riserPitchMultB * dt) % 360;
+          platterSpinnerA.setAttribute('transform', `translate(150, 212) rotate(${platterAngleA.toFixed(1)})`);
+          platterSpinnerB.setAttribute('transform', `translate(810, 212) rotate(${platterAngleB.toFixed(1)})`);
+
+          const lfoHz = (BPM / 60) * 4;
+          lfoPhase = (lfoPhase + dt * lfoHz * Math.PI * 2) % (Math.PI * 2);
+
+          if (activeFx === 'tremolo') {
+            const st = evaluateCrossfaderFX(crossfaderPos, 'tremolo');
+            if (st.tremoloDepth > 0.01) {
+              const lfoWave = 0.5 * (1 + Math.cos(lfoPhase));
+              const modA = 1 - st.tremoloDepth * (1 - lfoWave);
+              const modB = 1 - st.tremoloDepth * lfoWave;
+              updateAllVisualsAndAudio(crossfaderPos, modA, modB);
+            }
+          } else if (activeFx === 'shuffle') {
+            const st = evaluateCrossfaderFX(crossfaderPos, 'shuffle');
+            if (st.shuffleDepth > 0.01) {
+              const sliceState = Math.sin(lfoPhase) >= 0 ? 1 : 0;
+              const modA = 1 - st.shuffleDepth * (1 - sliceState);
+              const modB = 1 - st.shuffleDepth * sliceState;
+              updateAllVisualsAndAudio(crossfaderPos, modA, modB);
+            }
+          }
+        }
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      function initAudioEngine() {
+        if (audioCtx) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.72;
+        masterGain.connect(audioCtx.destination);
+
+        delayNode = audioCtx.createDelay(2.0);
+        delayNode.delayTime.value = DOTTED_EIGHTH_SEC;
+
+        delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.value = 0.45;
+
+        delayFilter = audioCtx.createBiquadFilter();
+        delayFilter.type = 'bandpass';
+        delayFilter.frequency.value = 1100;
+        delayFilter.Q.value = 0.9;
+
+        delayReturnGain = audioCtx.createGain();
+        delayReturnGain.gain.value = 0.85;
+
+        delayNode.connect(delayFilter);
+        delayFilter.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayFilter.connect(delayReturnGain);
+        delayReturnGain.connect(masterGain);
+
+        const noiseLen = audioCtx.sampleRate * 2;
+        const noiseBuf = audioCtx.createBuffer(1, noiseLen, audioCtx.sampleRate);
+        const noiseData = noiseBuf.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) noiseData[i] = Math.random() * 2 - 1;
+
+        const noiseSrc = audioCtx.createBufferSource();
+        noiseSrc.buffer = noiseBuf;
+        noiseSrc.loop = true;
+
+        hydrantNoiseFilter = audioCtx.createBiquadFilter();
+        hydrantNoiseFilter.type = 'bandpass';
+        hydrantNoiseFilter.frequency.value = 1800;
+        hydrantNoiseFilter.Q.value = 3.2;
+
+        hydrantNoiseGain = audioCtx.createGain();
+        hydrantNoiseGain.gain.value = 0;
+
+        noiseSrc.connect(hydrantNoiseFilter);
+        hydrantNoiseFilter.connect(hydrantNoiseGain);
+        hydrantNoiseGain.connect(masterGain);
+        noiseSrc.start();
+
+        stemGainADrums = audioCtx.createGain();
+        stemGainABass = audioCtx.createGain();
+        stemGainAHarm = audioCtx.createGain();
+        stemGainAVocal = audioCtx.createGain();
+
+        deckAInput = audioCtx.createGain();
+        stemGainADrums.connect(deckAInput);
+        stemGainABass.connect(deckAInput);
+        stemGainAHarm.connect(deckAInput);
+        stemGainAVocal.connect(deckAInput);
+
+        deckAFilter = audioCtx.createBiquadFilter();
+        deckALowEQ = audioCtx.createBiquadFilter();
+        deckALowEQ.type = 'lowshelf';
+        deckALowEQ.frequency.value = 220;
+
+        deckAHighShelf = audioCtx.createBiquadFilter();
+        deckAHighShelf.type = 'highshelf';
+        deckAHighShelf.frequency.value = 4500;
+
+        deckADryGain = audioCtx.createGain();
+        deckAEchoSend = audioCtx.createGain();
+        deckAEchoSend.gain.value = 0;
+
+        deckAInput.connect(deckAFilter);
+        deckAFilter.connect(deckALowEQ);
+        deckALowEQ.connect(deckAHighShelf);
+        deckAHighShelf.connect(deckADryGain);
+        deckAHighShelf.connect(deckAEchoSend);
+
+        deckADryGain.connect(masterGain);
+        deckAEchoSend.connect(delayNode);
+
+        stemGainBDrums = audioCtx.createGain();
+        stemGainBBass = audioCtx.createGain();
+        stemGainBHarm = audioCtx.createGain();
+        stemGainBVocal = audioCtx.createGain();
+
+        deckBInput = audioCtx.createGain();
+        stemGainBDrums.connect(deckBInput);
+        stemGainBBass.connect(deckBInput);
+        stemGainBHarm.connect(deckBInput);
+        stemGainBVocal.connect(deckBInput);
+
+        deckBFilter = audioCtx.createBiquadFilter();
+        deckBLowEQ = audioCtx.createBiquadFilter();
+        deckBLowEQ.type = 'lowshelf';
+        deckBLowEQ.frequency.value = 220;
+
+        deckBHighShelf = audioCtx.createBiquadFilter();
+        deckBHighShelf.type = 'highshelf';
+        deckBHighShelf.frequency.value = 4500;
+
+        deckBDryGain = audioCtx.createGain();
+        deckBEchoSend = audioCtx.createGain();
+        deckBEchoSend.gain.value = 0;
+
+        deckBInput.connect(deckBFilter);
+        deckBFilter.connect(deckBLowEQ);
+        deckBLowEQ.connect(deckBHighShelf);
+        deckBHighShelf.connect(deckBDryGain);
+        deckBHighShelf.connect(deckBEchoSend);
+
+        deckBDryGain.connect(masterGain);
+        deckBEchoSend.connect(delayNode);
+
+        updateAllVisualsAndAudio(crossfaderPos);
+      }
+
+      function triggerKick(time, targetStemGain, pitchMult) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(138 * pitchMult, time);
+        osc.frequency.exponentialRampToValueAtTime(42 * pitchMult, time + 0.09);
+        gain.gain.setValueAtTime(0.82, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.26);
+        osc.connect(gain);
+        gain.connect(targetStemGain);
+        osc.start(time);
+        osc.stop(time + 0.28);
+      }
+
+      function triggerHat(time, isOpen, targetStemGain) {
+        const bufferSize = Math.floor(audioCtx.sampleRate * (isOpen ? 0.14 : 0.045));
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 7200;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(isOpen ? 0.22 : 0.13, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + (isOpen ? 0.13 : 0.04));
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(targetStemGain);
+        noise.start(time);
+      }
+
+      function triggerBass(time, freq, duration, targetStemGain, pitchMult) {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq * pitchMult, time);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(360, time);
+        filter.frequency.exponentialRampToValueAtTime(130, time + duration);
+        filter.Q.value = 3.0;
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(0.40, time + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(targetStemGain);
+        osc.start(time);
+        osc.stop(time + duration + 0.02);
+      }
+
+      function triggerHarmonic(time, freq, targetStemGain, pitchMult) {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq * pitchMult, time);
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1350, time);
+        filter.Q.value = 1.4;
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(0.36, time + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.26);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(targetStemGain);
+        osc.start(time);
+        osc.stop(time + 0.28);
+      }
+
+      function triggerVocalFormant(time, freq, duration, targetStemGain, pitchMult) {
+        const osc = audioCtx.createOscillator();
+        const formant1 = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq * pitchMult, time);
+        formant1.type = 'bandpass';
+        formant1.frequency.setValueAtTime(820, time);
+        formant1.frequency.linearRampToValueAtTime(1050, time + duration);
+        formant1.Q.value = 5.5;
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(0.42, time + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+        osc.connect(formant1);
+        formant1.connect(gain);
+        gain.connect(targetStemGain);
+        osc.start(time);
+        osc.stop(time + duration + 0.02);
+      }
+
+      const bassPatternA = [43.65, 0, 43.65, 0, 43.65, 0, 51.91, 0, 58.27, 0, 58.27, 0, 65.41, 0, 51.91, 0];
+      const bassPatternB = [52.00, 0, 0, 52.00, 65.41, 0, 58.27, 0, 43.65, 0, 0, 43.65, 58.27, 0, 65.41, 0];
+      const harmPatternA = [261.63, 0, 311.13, 0, 392.00, 0, 311.13, 0, 293.66, 0, 349.23, 0, 440.00, 0, 349.23, 0];
+      const harmPatternB = [523.25, 0, 415.30, 523.25, 0, 622.25, 0, 392.00, 523.25, 0, 415.30, 0, 622.25, 523.25, 392.00, 349.23];
+      const vocalPatternA = [523.25, 0, 0, 0, 622.25, 0, 587.33, 0, 523.25, 0, 0, 0, 466.16, 0, 0, 0];
+      const vocalPatternB = [0, 0, 783.99, 0, 0, 0, 698.46, 0, 0, 0, 622.25, 0, 587.33, 0, 523.25, 0];
+
+      function scheduleStep(stepIndex, time) {
+        const step = stepIndex % 16;
+        if (step % 4 === 0) triggerKick(time, stemGainADrums, riserPitchMultA);
+        if (step % 4 === 2) triggerHat(time, false, stemGainADrums);
+        if (bassPatternA[step] > 0) triggerBass(time, bassPatternA[step], SIXTEENTH_TIME * 1.7, stemGainABass, riserPitchMultA);
+        if (harmPatternA[step] > 0) triggerHarmonic(time, harmPatternA[step], stemGainAHarm, riserPitchMultA);
+        if (vocalPatternA[step] > 0) triggerVocalFormant(time, vocalPatternA[step], SIXTEENTH_TIME * 3.2, stemGainAVocal, riserPitchMultA);
+
+        if (step % 4 === 0) triggerKick(time, stemGainBDrums, riserPitchMultB);
+        if (step % 4 === 2) triggerHat(time, true, stemGainBDrums);
+        else if (step % 2 === 1) triggerHat(time, false, stemGainBDrums);
+        if (bassPatternB[step] > 0) triggerBass(time, bassPatternB[step], SIXTEENTH_TIME * 1.7, stemGainBBass, riserPitchMultB);
+        if (harmPatternB[step] > 0) triggerHarmonic(time, harmPatternB[step], stemGainBHarm, riserPitchMultB);
+        if (vocalPatternB[step] > 0) triggerVocalFormant(time, vocalPatternB[step], SIXTEENTH_TIME * 3.0, stemGainBVocal, riserPitchMultB);
+      }
+
+      function schedulerLoop() {
+        while (nextNoteTime < audioCtx.currentTime + 0.1) {
+          scheduleStep(currentStep, nextNoteTime);
+          nextNoteTime += SIXTEENTH_TIME;
+          currentStep = (currentStep + 1) % 16;
+        }
+      }
+
+      function toggleTransport() {
+        initAudioEngine();
+        if (!isPlaying) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          isPlaying = true;
+          currentStep = 0;
+          nextNoteTime = audioCtx.currentTime + 0.04;
+          schedulerTimer = setInterval(schedulerLoop, 25);
+
+          transportBtn.setAttribute('aria-pressed', 'true');
+          transportLabel.textContent = 'Stop Audio';
+          transportIcon.innerHTML = '<rect x="2" y="2" width="8" height="8" />';
+          transportStatus.textContent = '124.0 BPM · PLAYING';
+          updateAllVisualsAndAudio(crossfaderPos);
+        } else {
+          isPlaying = false;
+          clearInterval(schedulerTimer);
+          schedulerTimer = null;
+
+          transportBtn.setAttribute('aria-pressed', 'false');
+          transportLabel.textContent = 'Start Audio';
+          transportIcon.innerHTML = '<polygon points="2,1 11,6 2,11" />';
+          transportStatus.textContent = '124.0 BPM · STOPPED';
+          updateAllVisualsAndAudio(crossfaderPos, 1, 1);
+        }
+      }
+
+      function clientXToNormalizedPos(clientX) {
+        const pt = svgEl.createSVGPoint();
+        pt.x = clientX;
+        pt.y = 0;
+        const ctm = svgEl.getScreenCTM();
+        if (!ctm) return crossfaderPos;
+        const svgCoords = pt.matrixTransform(ctm.inverse());
+        return (svgCoords.x - TRACK_MIN_X) / TRACK_WIDTH;
+      }
+
+      function onPointerDown(e) {
+        e.preventDefault();
+        cancelAutoFade();
+        isDragging = true;
+        cfThumb.focus();
+        updateAllVisualsAndAudio(clientXToNormalizedPos(e.clientX));
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+      }
+
+      function onPointerMove(e) {
+        if (!isDragging) return;
+        updateAllVisualsAndAudio(clientXToNormalizedPos(e.clientX));
+      }
+
+      function onPointerUp() {
+        isDragging = false;
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+      }
+
+      cfHitArea.addEventListener('pointerdown', onPointerDown);
+      cfThumb.addEventListener('pointerdown', onPointerDown);
+
+      btnAutoLeft.addEventListener('click', () => triggerAutoFade(0));
+      btnAutoRight.addEventListener('click', () => triggerAutoFade(1));
+      btnAutoLeft.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerAutoFade(0); }
+      });
+      btnAutoRight.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerAutoFade(1); }
+      });
+
+      rateButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          autoBars = parseInt(btn.dataset.bars, 10);
+          rateButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      cfThumb.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 0.1 : 0.025;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          cancelAutoFade();
+          updateAllVisualsAndAudio(crossfaderPos - step);
+        } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          cancelAutoFade();
+          updateAllVisualsAndAudio(crossfaderPos + step);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          cancelAutoFade();
+          updateAllVisualsAndAudio(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          cancelAutoFade();
+          updateAllVisualsAndAudio(1);
+        }
+      });
+
+      fxTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeFx = tab.dataset.fx;
+          fxTabs.forEach((t) => t.setAttribute('aria-pressed', t === tab ? 'true' : 'false'));
+          renderCurvePolylines();
+          updateAllVisualsAndAudio(crossfaderPos);
+        });
+      });
+
+      accordionHeaders.forEach((header) => {
+        header.addEventListener('click', () => {
+          const parent = header.closest('.fx-accordion');
+          const isOpen = parent.getAttribute('data-open') === 'true';
+          parent.setAttribute('data-open', isOpen ? 'false' : 'true');
+          header.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        });
+      });
+
+      transportBtn.addEventListener('click', toggleTransport);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code !== 'Space' && e.key !== ' ') return;
+        const target = e.target;
+        const isEditable = target && (
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable
+        );
+        if (isEditable) return;
+        if (target === transportBtn) return;
+        e.preventDefault();
+        toggleTransport();
+      });
+
+      window.onload = function () {
+        renderCurvePolylines();
+        updateAllVisualsAndAudio(0.5);
+        requestAnimationFrame(animationLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
