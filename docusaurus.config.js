@@ -12,12 +12,12 @@ const config = {
   },
 
   // GitHub Pages production URL & base path
-  url: 'https://YOUR_USERNAME.github.io',
-  baseUrl: '/djay-docs-proposal/',
+  url: 'https://disastrid.github.io',
+  baseUrl: '/djay-pro-docs-proposal/',
 
   // GitHub Pages deployment config
-  organizationName: 'YOUR_USERNAME',
-  projectName: 'djay-docs-proposal',
+  organizationName: 'disastrid',
+  projectName: 'djay-pro-docs-proposal',
   trailingSlash: false,
 
   onBrokenLinks: 'throw',
@@ -35,7 +35,7 @@ const config = {
         docs: {
           sidebarPath: './sidebars.js',
           editUrl:
-            'https://github.com/YOUR_USERNAME/djay-docs-proposal/tree/main/',
+            'https://github.com/disastrid/djay-pro-docs-proposal/tree/main/',
         },
         blog: false,
         theme: {
@@ -70,7 +70,7 @@ const config = {
             position: 'left',
           },
           {
-            href: 'https://github.com/YOUR_USERNAME/djay-docs-proposal',
+            href: 'https://github.com/disastrid/djay-pro-docs-proposal',
             label: 'GitHub',
             position: 'right',
           },
@@ -114,7 +114,7 @@ const config = {
               },
               {
                 label: 'GitHub',
-                href: 'https://github.com/YOUR_USERNAME/djay-docs-proposal',
+                href: 'https://github.com/disastrid/djay-pro-docs-proposal',
               },
             ],
           },
