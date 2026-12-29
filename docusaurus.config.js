@@ -109,10 +109,6 @@ const config = {
             title: 'Project',
             items: [
               {
-                label: 'Assessment Notes',
-                to: '/docs/assessment/task-1-rationale',
-              },
-              {
                 label: 'GitHub',
                 href: 'https://github.com/disastrid/djay-pro-docs-proposal',
               },
